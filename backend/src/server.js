@@ -47,7 +47,7 @@ const app = express();
 
 // อยู่หลัง Cloudflare Tunnel/พร็อกซีบนเครื่องเดียวกัน -> อ่าน IP ลูกค้าจริงจาก X-Forwarded-For
 // (rate limit จะได้ไม่นับลูกค้าทุกคนเป็น IP เดียว) เครื่องอื่นในวงแลนยังถูกนับ IP ตามจริง
-app.set('trust proxy', 'loopback');
+app.set('trust proxy', process.env.VERCEL ? 1 : 'loopback');
 
 // บีบอัดข้อมูล (gzip) ลดเวลาโหลดบนมือถือ/ไวไฟร้าน
 app.use(compression());
@@ -67,6 +67,9 @@ app.use(
   )
 );
 app.use(express.json());
+
+// โหลดโหมดรับเงิน (ถุงเงิน/AI) จากฐานข้อมูล ก่อนทุกคำขอ
+app.use(require('./lib/paymentSettings').middleware);
 
 // =====================================================
 // API Routes
@@ -143,16 +146,21 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3001;
 
-// 0.0.0.0 = เครื่องอื่นในร้าน (มือถือ/แท็บเล็ต) เรียกใช้ได้
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`PoultryOS backend running on port ${PORT}`);
-  if (hasCustomerApp()) console.log(`หน้าลูกค้า: http://localhost:${PORT}/`);
-});
+// บน Vercel ไม่ต้องเปิดพอร์ตเอง (Vercel เรียก app ที่ export ไว้ท้ายไฟล์)
+if (!process.env.VERCEL) {
+  // 0.0.0.0 = เครื่องอื่นในร้าน (มือถือ/แท็บเล็ต) เรียกใช้ได้
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`PoultryOS backend running on port ${PORT}`);
+    if (hasCustomerApp()) console.log(`หน้าลูกค้า: http://localhost:${PORT}/`);
+  });
 
-// หน้าพนักงาน/แอดมินที่ build แล้ว เปิดที่พอร์ต 5173 เหมือนเดิม (ไม่ต้องรัน npm run dev)
-startStaffAppServer();
+  // หน้าพนักงาน/แอดมินที่ build แล้ว เปิดที่พอร์ต 5173 เหมือนเดิม (ไม่ต้องรัน npm run dev)
+  startStaffAppServer();
+}
 
 // กันโปรเซสล้มเพราะ error ที่หลุดมา — บันทึกลง log แล้วทำงานต่อ
 process.on('unhandledRejection', err => {
   console.error('unhandledRejection:', err);
 });
+
+module.exports = app;

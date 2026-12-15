@@ -1,23 +1,21 @@
-// รูปสินค้าที่แอดมินอัปโหลด: เก็บเป็นไฟล์ backend/data/menu-images/<menuId>.jpg (ไม่ต้องแก้ฐานข้อมูล)
+// รูปสินค้าที่แอดมินอัปโหลด: เก็บในตาราง slip_files (ชื่อ menu-<id>) ใช้ได้ทั้งในเครื่องและบน Vercel
 // GET    /api/menu-image/:id               ทุกหน้าเรียกใช้ (ไม่มีรูป = 404 แล้วหน้าเว็บใช้รูปเดิมของระบบ)
 // POST   /api/admin/menus/:id/image        แอดมินอัปโหลด (body = ไฟล์ JPEG)
 // DELETE /api/admin/menus/:id/image        ลบรูปที่อัปโหลด กลับไปใช้รูปเดิม
 const express = require('express')
-const fs = require('fs')
-const path = require('path')
 const { requireAuth, requireAdmin } = require('../middleware/auth')
 const prisma = require('../db')
 
 const router = express.Router()
-const DIR = path.join(__dirname, '../../data/menu-images')
-const fileOf = id => path.join(DIR, `${id}.jpg`)
+const nameOf = id => `menu-${id}`
 const idOf = req => (/^\d+$/.test(req.params.id) ? Number(req.params.id) : null)
 
-router.get('/menu-image/:id', (req, res) => {
+router.get('/menu-image/:id', async (req, res) => {
   const id = idOf(req)
-  if (!id || !fs.existsSync(fileOf(id))) return res.status(404).end()
+  const row = id ? await prisma.slipFile.findUnique({ where: { name: nameOf(id) } }) : null
+  if (!row) return res.status(404).end()
   res.set('Cache-Control', 'no-cache') // ตรวจกับเซิร์ฟเวอร์ทุกครั้ง เปลี่ยนรูปแล้วทุกฝั่งเห็นทันที
-  res.type('jpeg').sendFile(fileOf(id))
+  res.type(row.mime).send(Buffer.from(row.data))
 })
 
 const body = express.raw({ type: 'image/jpeg', limit: '4mb' })
@@ -32,14 +30,17 @@ router.post('/admin/menus/:id/image', requireAuth, requireAdmin, body, async (re
   if (!(await prisma.menu.findUnique({ where: { id } }))) {
     return res.status(404).json({ error: 'ไม่พบสินค้า' })
   }
-  fs.mkdirSync(DIR, { recursive: true })
-  fs.writeFileSync(fileOf(id), buf)
+  await prisma.slipFile.upsert({
+    where: { name: nameOf(id) },
+    create: { name: nameOf(id), mime: 'image/jpeg', data: buf },
+    update: { mime: 'image/jpeg', data: buf },
+  })
   res.json({ ok: true })
 })
 
-router.delete('/admin/menus/:id/image', requireAuth, requireAdmin, (req, res) => {
+router.delete('/admin/menus/:id/image', requireAuth, requireAdmin, async (req, res) => {
   const id = idOf(req)
-  if (id && fs.existsSync(fileOf(id))) fs.unlinkSync(fileOf(id))
+  if (id) await prisma.slipFile.deleteMany({ where: { name: nameOf(id) } })
   res.json({ ok: true })
 })
 
