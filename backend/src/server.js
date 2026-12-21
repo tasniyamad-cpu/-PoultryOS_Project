@@ -8,8 +8,8 @@ const { customerAppRouter, hasCustomerApp, startStaffAppServer } = require('./st
 
 // ดึง router ออกมาให้ได้ ไม่ว่าไฟล์ route จะ export แบบไหน
 // (export default / module.exports = router / module.exports = { router })
-function loadRouter(path) {
-  const mod = require(path);
+function loadRouter(path, load) {
+  const mod = load();
   const router = mod.default || mod.router || mod;
 
   if (typeof router !== 'function') {
@@ -22,26 +22,26 @@ function loadRouter(path) {
   return router;
 }
 
-const authRoutes = loadRouter('./routes/auth');
-const menuRoutes = loadRouter('./routes/menus');
-const branchRoutes = loadRouter('./routes/branches');
-const orderRoutes = loadRouter('./routes/orders');
-const promotionRoutes = loadRouter('./routes/promotions');
-const adminPromotionRoutes = loadRouter('./routes/adminPromotions');
-const dashboardRoutes = loadRouter('./routes/dashboard');
-const stockRoutes = loadRouter('./routes/stock');
-const stickyRiceRoutes = loadRouter('./routes/stickyRice');
+const authRoutes = loadRouter('./routes/auth', () => require('./routes/auth'));
+const menuRoutes = loadRouter('./routes/menus', () => require('./routes/menus'));
+const branchRoutes = loadRouter('./routes/branches', () => require('./routes/branches'));
+const orderRoutes = loadRouter('./routes/orders', () => require('./routes/orders'));
+const promotionRoutes = loadRouter('./routes/promotions', () => require('./routes/promotions'));
+const adminPromotionRoutes = loadRouter('./routes/adminPromotions', () => require('./routes/adminPromotions'));
+const dashboardRoutes = loadRouter('./routes/dashboard', () => require('./routes/dashboard'));
+const stockRoutes = loadRouter('./routes/stock', () => require('./routes/stock'));
+const stickyRiceRoutes = loadRouter('./routes/stickyRice', () => require('./routes/stickyRice'));
 
-const adminDashboardRoutes = loadRouter('./routes/adminDashboard');
-const adminSalesRoutes = loadRouter('./routes/adminSales');
-const adminStaffRoutes = loadRouter('./routes/adminStaff');
-const adminCustomerInboxRoutes = loadRouter('./routes/adminCustomerInbox');
-const adminClosuresRoutes = loadRouter('./routes/adminClosures');
-const adminStockHistoryRoutes = loadRouter('./routes/adminStockHistory');
-const shiftRoutes = loadRouter('./routes/shifts');
-const expenseRoutes = loadRouter('./routes/expenses');
-const publicShopRoutes = loadRouter('./routes/publicShop');
-const customerOrderRoutes = loadRouter('./routes/customerOrders');
+const adminDashboardRoutes = loadRouter('./routes/adminDashboard', () => require('./routes/adminDashboard'));
+const adminSalesRoutes = loadRouter('./routes/adminSales', () => require('./routes/adminSales'));
+const adminStaffRoutes = loadRouter('./routes/adminStaff', () => require('./routes/adminStaff'));
+const adminCustomerInboxRoutes = loadRouter('./routes/adminCustomerInbox', () => require('./routes/adminCustomerInbox'));
+const adminClosuresRoutes = loadRouter('./routes/adminClosures', () => require('./routes/adminClosures'));
+const adminStockHistoryRoutes = loadRouter('./routes/adminStockHistory', () => require('./routes/adminStockHistory'));
+const shiftRoutes = loadRouter('./routes/shifts', () => require('./routes/shifts'));
+const expenseRoutes = loadRouter('./routes/expenses', () => require('./routes/expenses'));
+const publicShopRoutes = loadRouter('./routes/publicShop', () => require('./routes/publicShop'));
+const customerOrderRoutes = loadRouter('./routes/customerOrders', () => require('./routes/customerOrders'));
 
 const app = express();
 
