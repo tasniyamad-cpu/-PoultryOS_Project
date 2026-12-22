@@ -97,7 +97,7 @@ export default function BranchSelector({ beforeChange, compact = false }) {
           background: '#fff',
           color: '#e21b1b',
           borderRadius: 10,
-          padding: '6px 8px',
+          padding: '4px 8px 4px 10px',
           maxWidth: '100%',
           minWidth: 0,
           boxSizing: 'border-box',
@@ -118,10 +118,14 @@ export default function BranchSelector({ beforeChange, compact = false }) {
             fontWeight: 700,
             color: '#222',
             minWidth: 0,
-            width: '100%',
-            maxWidth: 170,
+            width: 'auto',
+            maxWidth: 'min(190px, 46vw)',
+            padding: '6px 0',
+            margin: 0,
+            borderRadius: 0,
             cursor: 'pointer',
             textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
           }}
         >
           {branches.map(branch => (
@@ -200,6 +204,9 @@ export default function BranchSelector({ beforeChange, compact = false }) {
             fontWeight: 700,
             color: '#222',
             width: '100%',
+            padding: 0,
+            margin: 0,
+            borderRadius: 0,
             cursor: 'pointer',
           }}
         >

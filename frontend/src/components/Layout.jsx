@@ -202,6 +202,10 @@ export default function Layout({
     }
   }, [])
 
+  // หน้าที่ไม่มีปุ่มย้อนกลับแต่มีของวางด้านขวา (เช่นกล่องเลือกสาขา)
+  // ให้ชื่อหน้าชิดซ้าย และเอาช่องว่างด้านซ้ายออก เพื่อให้กล่องด้านขวามีที่พอบนมือถือ
+  const titleLeft = !back && !!right
+
   const waiting = queue.filter(item => !item.failed).length
   const failed = queue.filter(item => item.failed).length
 
@@ -254,7 +258,8 @@ export default function Layout({
           color: '#ffffff',
 
           display: 'grid',
-          gridTemplateColumns: '1fr auto 1fr',
+          gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+          columnGap: 8,
 
           alignItems: 'center',
 
@@ -306,7 +311,9 @@ export default function Layout({
           ) : (
             <span
               style={{
-                width: 'clamp(38px, 9vw, 48px)',
+                width: titleLeft
+                  ? 0
+                  : 'clamp(38px, 9vw, 48px)',
               }}
             />
           )}
@@ -323,9 +330,12 @@ export default function Layout({
 
             fontWeight: 700,
 
-            textAlign: 'center',
+            textAlign: titleLeft ? 'left' : 'center',
 
             whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            minWidth: 0,
           }}
         >
           {title}
@@ -340,6 +350,9 @@ export default function Layout({
             justifyContent: 'flex-end',
 
             color: '#ffffff',
+
+            minWidth: 0,
+            maxWidth: '62vw',
           }}
         >
           {right || (
