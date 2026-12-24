@@ -40,7 +40,7 @@ function MenuCard({ menu, mode, onAdd, inCartUnits }) {
   const cartFull = !outOfStock && remaining <= 0
 
   // สั่งซื้อเลย: หมดแล้วกดสั่งไม่ได้ / จองล่วงหน้าไม่จำกัดตามสต็อกวันนี้
-  const blocked = isOrder && (outOfStock || cartFull)
+  const blocked = isOrder && outOfStock
   const cannotAddThisSize = isOrder && !blocked && maxQty < 1
   const limit = isOrder ? Math.min(maxQty, 50) : 50
   const low = isLowStock(menu.hasHalfOption, menu.stockUnits)
@@ -121,7 +121,7 @@ function MenuCard({ menu, mode, onAdd, inCartUnits }) {
 
         {blocked ? (
           <button className="btn-disabled" disabled aria-disabled="true">
-            {outOfStock ? 'สินค้าหมด สั่งไม่ได้' : 'ในตะกร้าครบจำนวนที่เหลือแล้ว'}
+            สินค้าหมด สั่งไม่ได้
           </button>
         ) : (
           <div className="row" style={{ marginTop: 6 }}>
