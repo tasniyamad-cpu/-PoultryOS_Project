@@ -1,4 +1,4 @@
-import { DeliveryButton, DeliveryBill } from '../components/Delivery'
+import { useDeliveryPrices, deliveryPrice, ChannelPicker, APPS } from '../components/Delivery'
 import { cacheGet, cacheSet } from '../offline'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -267,16 +267,9 @@ function StickyRiceCard({ branchId, onSaved }) {
 }
 
 export default function SellCategoryPage() {
-  const [dItems, setDItems] = useState([])
-  const addDelivery = (product, size) => {
-    const units = i => i.qty * (!i.product.hasHalfOption || i.size === 'half' ? 1 : 2)
-    const used = dItems.filter(i => i.product.id === product.id).reduce((s, i) => s + units(i), 0)
-    if (used + units({ product, size, qty: 1 }) > Number(product.stockQty)) return alert(`สินค้า ${product.name} มีไม่เพียงพอ`)
-    const found = dItems.find(i => i.product.id === product.id && i.size === size)
-    setDItems(found
-      ? dItems.map(i => (i === found ? { ...i, qty: i.qty + 1 } : i))
-      : [...dItems, { product, size, qty: 1 }])
-  }
+  const [channel, setChannel] = useState('')
+  const [deliveryPrices] = useDeliveryPrices()
+  const [saving, setSaving] = useState(false)
 
 
   // =====================================================
@@ -874,8 +867,31 @@ export default function SellCategoryPage() {
   // =====================================================
   // ยอดรวม
   // =====================================================
+  const priceOfItem = item =>
+    channel ? deliveryPrice(deliveryPrices, item, item.size) * item.qty : linePrice(item)
   const total =
-    cartTotal(cart)
+    channel ? cart.reduce((sum, item) => sum + priceOfItem(item), 0) : cartTotal(cart)
+
+  // localId ใหม่เมื่อตะกร้าหรือแอปเปลี่ยน กันบันทึกซ้ำตอนกดส่งอีกครั้ง
+  const localId = useMemo(() => crypto.randomUUID(), [cart, channel])
+
+  const saveDelivery = async () => {
+    setSaving(true)
+    try {
+      await api.createOrder({
+        branchId: Number(getSelectedBranchId() || getStaff()?.branchId),
+        channel,
+        localId,
+        items: cart.map(i => ({ menuId: Number(i.menuId), size: i.size, qty: Number(i.qty) })),
+      })
+      alert(`บันทึกออเดอร์ ${APPS[channel]} ${baht(total)} แล้ว`)
+      updateCart([])
+      window.location.reload()
+    } catch (e) {
+      alert(e.message)
+      setSaving(false)
+    }
+  }
 
   const totalQty =
     cartQty(cart)
@@ -1173,7 +1189,6 @@ export default function SellCategoryPage() {
 
                   </div>
 
-                  <DeliveryButton product={product} onAdd={addDelivery} />
 
                   {/* เลือกเต็ม / ครึ่ง */}
                   {selectedProduct?.id ===
@@ -1286,7 +1301,6 @@ export default function SellCategoryPage() {
         </div>
       )}
 
-      <DeliveryBill items={dItems} setItems={setDItems} branchId={getSelectedBranchId() || getStaff()?.branchId} />
 
       {/* ตะกร้า */}
       {cart.length >
@@ -1374,10 +1388,7 @@ export default function SellCategoryPage() {
                       }}
                     >
                       {baht(
-                        linePrice(
-                          item
-                        )
-                      )}
+                        priceOfItem(item))}
                     </div>
                   </div>
 
@@ -1450,6 +1461,8 @@ export default function SellCategoryPage() {
             )
           )}
 
+          <ChannelPicker value={channel} onChange={setChannel} />
+
           {/* ยอดรวม */}
           <div
             className="receipt-box"
@@ -1476,9 +1489,8 @@ export default function SellCategoryPage() {
           {/* ยืนยัน */}
           <button
             className="btn-primary"
-            onClick={
-              confirmOrder
-            }
+            onClick={channel ? saveDelivery : confirmOrder}
+            disabled={saving}
             style={{
               marginTop:
                 8,
@@ -1486,7 +1498,7 @@ export default function SellCategoryPage() {
                 '100%',
             }}
           >
-            ยืนยันออเดอร์
+            {channel ? `บันทึกออเดอร์ ${APPS[channel]}` : 'ยืนยันออเดอร์'}
           </button>
 
         </div>

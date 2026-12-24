@@ -304,8 +304,8 @@ router.post('/', salesOnly, async (req, res) => {
           // ราคา
           // -----------------------------------------------
 
-          const fullPrice = Number((delivery && deliveryPrices[menu.id]) || menu.price);
-          const unitPrice = itemSize === 'half' && hasHalfOption ? fullPrice / 2 : fullPrice;
+          const normalPrice = itemSize === 'half' && hasHalfOption ? Number(menu.price) / 2 : Number(menu.price);
+          const unitPrice = Number(deliveryPrices[`${menu.id}-${itemSize}`]) || normalPrice;
 
 
           const lineTotal =
