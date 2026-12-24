@@ -21,6 +21,8 @@ const METHOD = {
   other: 'อื่นๆ',
 }
 
+const CHANNEL = { store: 'หน้าร้าน', lineman: 'LINE MAN', grab: 'Grab', online: 'สั่งซื้อออนไลน์', reservation: 'สั่งจอง' }
+
 export default function HistoryPage() {
   const staff = getStaff()
 
@@ -286,6 +288,10 @@ export default function HistoryPage() {
               </span>
             </div>
 
+            <div style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 6 }}>
+              ช่องทาง: {CHANNEL[o.orderChannel] || 'หน้าร้าน'}
+            </div>
+
             {/* รายการสินค้า */}
             {Array.isArray(o.items) &&
               o.items.map(i => (
@@ -339,28 +345,7 @@ export default function HistoryPage() {
                 )}
               </span>
 
-              {o.status === 'completed' ? (
-                <button
-                  className="btn-outline"
-                  style={{
-                    padding:
-                      '2px 10px',
-                  }}
-                  onClick={() =>
-                    cancel(o)
-                  }
-                >
-                  ยกเลิก
-                </button>
-              ) : (
-                <span
-                  style={{
-                    color: 'red',
-                  }}
-                >
-                  ยกเลิกแล้ว
-                </span>
-              )}
+              {o.status !== 'completed' && <span style={{ color: 'red' }}>ยกเลิกแล้ว</span>}
 
             </div>
 

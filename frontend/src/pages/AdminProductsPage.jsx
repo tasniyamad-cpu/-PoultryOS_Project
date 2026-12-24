@@ -1,3 +1,4 @@
+import { DeliveryPriceEditor } from '../components/Delivery'
 import {
   useEffect,
   useMemo,
@@ -2064,6 +2065,10 @@ export default function AdminProductsPage() {
         </div>
       )}
 
+
+      <div style={{ maxWidth: 900, margin: '0 auto', padding: '0 16px 110px' }}>
+        <DeliveryPriceEditor />
+      </div>
 
       {/* แถบเมนูล่างของ Admin (ใช้ร่วมกันทุกหน้า) */}
       <AdminBottomNav />

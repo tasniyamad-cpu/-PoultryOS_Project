@@ -88,6 +88,8 @@ export default function DeliveryBox({ cfg: cfgProp }) {
       applyPlace({ lat: c.lat, lng: c.lng, address: addr || `พิกัด ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}` }, !hasPin)
     } catch (e) {
       setErr(e.message)
+      // หาตำแหน่งไม่ได้ -> เปิดแผนที่ให้ปักหมุดเองทันที
+      setSheet({ lat: null, lng: null, address: '', warn: `${e.message} (แตะจุดส่งบนแผนที่เพื่อปักหมุด)` })
     } finally {
       setLocating(false)
     }

@@ -56,6 +56,31 @@ export default function ShopCheckout() {
   // ขั้นต่ำการจัดส่ง: สั่งรวมอย่างน้อยกี่ตัว (เซิร์ฟเวอร์ตรวจซ้ำ)
   const minItems = cfg?.deliveryMinItems ?? 3
   const itemCount = shop.cart.reduce((sum, item) => sum + Number(item.qty || 0), 0)
+
+  // กฎสั่งล่วงหน้า: สั่งเกิน N ตัว หรือจัดส่งตั้งแต่ M ตัว ต้องสั่งล่วงหน้าอย่างน้อย 1 วัน (เซิร์ฟเวอร์ตรวจซ้ำ)
+  const bigQty = cfg?.bigOrderQty ?? 20
+  const leadDays = cfg?.bigOrderLeadDays ?? 1
+  const deliveryAdvanceQty = cfg?.deliveryAdvanceQty ?? 15
+  // นับเฉพาะเป็ด/ไก่ (ตัวเต็ม) ครึ่งตัว = 0.5
+  const birdCount = shop.cart.reduce((sum, item) => {
+    if (!item.hasHalfOption) return sum
+    const qty = Number(item.qty || 0)
+    return sum + (item.size === 'half' ? qty / 2 : qty)
+  }, 0)
+  const advanceReason = birdCount > bigQty
+    ? `สั่งเกิน ${bigQty} ตัว`
+    : isDelivery && birdCount >= deliveryAdvanceQty
+      ? `จัดส่งตั้งแต่ ${deliveryAdvanceQty} ตัวขึ้นไป`
+      : ''
+  const needsAdvance = Boolean(advanceReason)
+  const advanceBlock = needsAdvance && !isReserve
+  const advanceDayWord = isDelivery ? 'จัดส่ง' : 'รับสินค้า'
+  const leadText = leadDays === 1 ? 'พรุ่งนี้เป็นต้นไป' : `อีก ${leadDays} วันขึ้นไป`
+  const earliestAdvanceDay = () => {
+    const d = new Date()
+    d.setDate(d.getDate() + leadDays)
+    return toLocalInput(d).slice(0, 10)
+  }
   const { quote, loading: quoting, error: quoteErr } = useDeliveryQuote(shop.branchId, lat, lng, isDelivery)
   const freeDelivery = isDelivery && Boolean(quote?.free)
   const deliveryFee = isDelivery && quote?.deliverable ? quote.fee : 0
@@ -121,9 +146,18 @@ export default function ShopCheckout() {
   const deposit = cfg ? depositFor(grandTotal, cfg.depositPercent) : 0
   const payNow = isReserve ? deposit : grandTotal
 
-  const minPickup = cfg
+  let minPickup = cfg
     ? toLocalInput(new Date(Date.now() + cfg.minLeadHours * 3600000))
     : ''
+
+  // ออเดอร์ที่ต้องสั่งล่วงหน้า: เลือกวันได้ตั้งแต่วันถัดไป (เวลาเปิดร้าน)
+  if (cfg && needsAdvance) {
+    const earliest = new Date()
+    earliest.setDate(earliest.getDate() + leadDays)
+    earliest.setHours(cfg.openHour, 0, 0, 0)
+    const advanceMin = toLocalInput(earliest)
+    if (advanceMin > minPickup) minPickup = advanceMin
+  }
 
   const maxPickup = cfg
     ? toLocalInput(new Date(Date.now() + cfg.maxDaysAhead * 86400000))
@@ -149,8 +183,18 @@ export default function ShopCheckout() {
       return
     }
 
+    if (advanceBlock) {
+      setError(`${advanceReason} (ตอนนี้ ${birdCount} ตัว) ต้องสั่งล่วงหน้าอย่างน้อย ${leadDays} วัน — กรุณาเปลี่ยนเป็น "จองล่วงหน้า"`)
+      return
+    }
+
     if (isReserve && !pickupAt) {
       setError('กรุณาเลือกวันและเวลารับสินค้า')
+      return
+    }
+
+    if (isReserve && needsAdvance && pickupDay < earliestAdvanceDay()) {
+      setError(`${advanceReason} (ตอนนี้ ${birdCount} ตัว) ต้องสั่งล่วงหน้าอย่างน้อย ${leadDays} วัน — กรุณาเลือกวัน${advanceDayWord}เป็น${leadText}`)
       return
     }
 
@@ -267,7 +311,7 @@ export default function ShopCheckout() {
       footer={
         <button
           className="btn-primary"
-          disabled={busy || !cfg || closedBlock}
+          disabled={busy || !cfg || closedBlock || advanceBlock}
           onClick={submit}
         >
           {busy
@@ -290,6 +334,23 @@ export default function ShopCheckout() {
           >
             เปลี่ยนเป็นจองล่วงหน้า
           </button>
+        </div>
+      )}
+
+      {needsAdvance && (
+        <div className="closed-banner" role="alert">
+          <b>{advanceReason} ({birdCount} ตัว) ต้องสั่งล่วงหน้าอย่างน้อย {leadDays} วัน</b>
+          ร้านต้องใช้เวลาเตรียมของและวัตถุดิบ กรุณาเลือกวัน{advanceDayWord}เป็น{leadText}
+          {!isReserve && (
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ marginTop: 8 }}
+              onClick={() => shop.setMode('reserve')}
+            >
+              เปลี่ยนเป็นจองล่วงหน้า
+            </button>
+          )}
         </div>
       )}
 

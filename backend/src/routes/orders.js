@@ -350,7 +350,7 @@ router.post('/', salesOnly, async (req, res) => {
 
         // โปรโมชั่นจากหน้าแอดมิน /admin/promotions (shop_promotions)
         // ใช้เฉพาะโปรโมชั่นที่กำลังใช้งานและเปิดให้พนักงานเห็น
-        const shopPromos = await livePromotions(tx, Number(branchId), 'staff');
+        const shopPromos = delivery ? [] : await livePromotions(tx, Number(branchId), 'staff');
         for (const candidate of shopPromos) {
           const type = String(candidate.type || '').toLowerCase();
           const pricing = candidate.pricing || {};

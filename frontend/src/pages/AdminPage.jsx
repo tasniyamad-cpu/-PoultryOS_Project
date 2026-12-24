@@ -1,4 +1,4 @@
-import { ChannelSales, DeliveryPriceEditor } from '../components/Delivery'
+import { ChannelSales } from '../components/Delivery'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
@@ -1320,7 +1320,6 @@ export default function AdminPage() {
             )}
 
             <ChannelSales channels={data?.channels} />
-            <DeliveryPriceEditor />
 
             {/* =================================================
                 DAILY SALES

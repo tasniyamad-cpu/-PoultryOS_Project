@@ -140,6 +140,7 @@ export default function MapPicker({ lat, lng, googleKey, onChange, autoLocate = 
       })
       const geocoder = new g.Geocoder()
 
+      map.addListener('click', e => { map.panTo(e.latLng) })
       map.addListener('dragstart', () => setMoving(true))
       map.addListener('idle', () => {
         setMoving(false)
@@ -174,6 +175,7 @@ export default function MapPicker({ lat, lng, googleKey, onChange, autoLocate = 
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map)
 
       // ลงทะเบียนหลัง setView เริ่มต้น เพื่อไม่ให้การตั้งค่าแรกถูกนับเป็นการเลื่อน
+      map.on('click', e => map.panTo(e.latlng))
       map.on('movestart', () => setMoving(true))
       map.on('moveend', () => {
         setMoving(false)
