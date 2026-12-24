@@ -29,6 +29,12 @@ router.get('/summary', requireAuth, async (req, res) => {
   const revenue = orders.reduce((s, o) => s + Number(o.totalAmount), 0);
   const discount = orders.reduce((s, o) => s + Number(o.discountAmount), 0);
   const orderCount = orders.length;
+  const channels = { store: 0, lineman: 0, grab: 0 };
+  for (const o of orders) {
+    const k = ['lineman', 'grab'].includes(o.orderChannel) ? o.orderChannel : 'store';
+    channels[k] += Number(o.totalAmount);
+  }
+
 
   // ค่าใช้จ่ายเฉพาะ "วัน" ที่ดู (เก็บเป็นวันที่แบบ UTC เที่ยงคืน)
   const expenseDay = new Date(
@@ -72,6 +78,7 @@ router.get('/summary', requireAuth, async (req, res) => {
   const estimatedProfit = revenue - otherExpense - cogs;
 
   res.json({
+    channels,
     date: startOfDay.toISOString().slice(0, 10),
     orderCount,
     revenue,

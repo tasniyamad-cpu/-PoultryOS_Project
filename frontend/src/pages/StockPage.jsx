@@ -20,6 +20,21 @@ export function StockCategoryPage() {
   )
 }
 
+// สต็อกพร้อมขายเก็บเป็น "หน่วยครึ่งตัว" เฉพาะเมนูที่ขายครึ่งได้ (เป็ด/ไก่)
+// เมนูที่ไม่มีครึ่ง เช่น ข้าวเหนียว 1 ถุง = 1 หน่วย จึงไม่ต้องหาร 2
+const perWhole = m => (m && m.hasHalfOption ? 2 : 1)
+const countUnit = m => (String(m?.name || '').includes('ข้าวเหนียว') ? 'ถุง' : 'ชิ้น')
+
+function fmtReady(m, units) {
+  const q = Number(units || 0)
+
+  if (perWhole(m) === 1) return `${q} ${countUnit(m)}`
+
+  const whole = Math.floor(q / 2)
+
+  return `${whole} ตัว${q % 2 ? ' + ครึ่ง' : ''}`
+}
+
 // =====================================================
 // หน้า Stock (ฝ่ายสต็อก)
 //
@@ -108,6 +123,10 @@ export default function StockPage() {
     return { max, rows: lines }
   }
   const selCap = f.prepItemId ? prepCapacity(f.prepItemId) : null
+
+  // เมนูที่เลือกในแท็บ 3 (ทำเสร็จ) และแท็บ 4 (โอนสาขา)
+  const prodMenu = menus.find(m => String(m.id) === String(f.menuId))
+  const xferMenu = menus.find(m => String(m.id) === String(f.itemId))
 
   return (
     <Layout title="Stock" back={false} right={<BranchSelector compact />}>
@@ -205,14 +224,14 @@ export default function StockPage() {
         </div></>}
 
       {tab === 3 && <>
-        {menus.map(m => <div className="card" key={m.id}>{m.name}: <b>{Math.floor((ready[m.id] || 0) / 2)} ตัว{(ready[m.id] || 0) % 2 ? ' + ครึ่ง' : ''}</b> <small>({ready[m.id] || 0} หน่วยครึ่งตัว)</small></div>)}
+        {menus.map(m => <div className="card" key={m.id}>{m.name}: <b>{fmtReady(m, ready[m.id])}</b>{perWhole(m) === 2 && <small> ({ready[m.id] || 0} หน่วยครึ่งตัว)</small>}</div>)}
         <div className="card gray"><b>ทำเสร็จ → พร้อมขาย (ส่งเข้า {branchName || 'สาขาที่เลือก'})</b>
           <select value={f.menuId || ''} onChange={e => setF({ ...f, menuId: e.target.value })}>
             <option value="">เลือกเมนู</option>{menus.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
           <select value={f.batchId || ''} onChange={e => setF({ ...f, batchId: e.target.value })}>
             <option value="">ล็อตของหมัก (ถ้ามี)</option>{batches.map(x => <option key={x.id} value={x.id}>{x.prepItem.name} #{x.id} (เหลือ {Number(x.qtyRemaining)})</option>)}</select>
-          <input type="number" placeholder="จำนวนตัวเต็มที่ทำเสร็จ" value={f.qty || ''} onChange={e => setF({ ...f, qty: e.target.value })} />
-          <small>ระบบแปลงเป็นหน่วยครึ่งตัว (×2) ให้อัตโนมัติ</small>
+          <input type="number" placeholder={prodMenu && perWhole(prodMenu) === 1 ? `จำนวน${countUnit(prodMenu)}ที่ทำเสร็จ` : 'จำนวนตัวเต็มที่ทำเสร็จ'} value={f.qty || ''} onChange={e => setF({ ...f, qty: e.target.value })} />
+          <small>{prodMenu && perWhole(prodMenu) === 1 ? 'เมนูนี้ไม่มีครึ่ง เก็บตามจำนวนที่ใส่ (ไม่คูณ 2)' : 'ระบบแปลงเป็นหน่วยครึ่งตัว (×2) ให้อัตโนมัติ'}</small>
           <button className="btn-primary" onClick={() => run(() => api.produceReady({ branchId: Number(b), menuId: Number(f.menuId), prepBatchId: f.batchId ? Number(f.batchId) : undefined, qtyWholeUnits: Number(f.qty) }))}>เข้าสต็อกพร้อมขาย</button>
         </div>
 
@@ -244,7 +263,7 @@ export default function StockPage() {
           {(f.kind || 'ready') === 'ready' ? (
             <select value={f.itemId || ''} onChange={e => setF({ ...f, itemId: e.target.value })}>
               <option value="">เลือกเมนู</option>
-              {menus.map(m => <option key={m.id} value={m.id}>{m.name} (มี {Math.floor((ready[m.id] || 0) / 2)} ตัว)</option>)}
+              {menus.map(m => <option key={m.id} value={m.id}>{m.name} (มี {fmtReady(m, ready[m.id])})</option>)}
             </select>
           ) : (
             <select value={f.itemId || ''} onChange={e => setF({ ...f, itemId: e.target.value })}>
@@ -252,7 +271,7 @@ export default function StockPage() {
               {raw.map(r => <option key={r.material.id} value={r.material.id}>{r.material.name} (มี {Number(r.qty)} {r.material.unit})</option>)}
             </select>
           )}
-          <input type="number" placeholder={(f.kind || 'ready') === 'ready' ? 'จำนวนตัวเต็มที่โอน' : 'จำนวนที่โอน'} value={f.qty || ''} onChange={e => setF({ ...f, qty: e.target.value })} />
+          <input type="number" placeholder={(f.kind || 'ready') === 'ready' ? (xferMenu && perWhole(xferMenu) === 1 ? 'จำนวนที่โอน' : 'จำนวนตัวเต็มที่โอน') : 'จำนวนที่โอน'} value={f.qty || ''} onChange={e => setF({ ...f, qty: e.target.value })} />
           <input placeholder="หมายเหตุ (ถ้ามี)" value={f.note || ''} onChange={e => setF({ ...f, note: e.target.value })} />
           <button className="btn-primary" onClick={() => run(() => {
             const kind = f.kind || 'ready'

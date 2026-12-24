@@ -4,6 +4,7 @@ const prisma = require('../db')
 const { HttpError } = require('../lib/errors')
 const { livePromotions, toPublicView, minQtyOf } = require('../lib/shopPromotions')
 const payments = require('../lib/payments')
+const orderRules = require('../lib/orderRules')
 const { rateLimit } = require('../lib/rateLimit')
 const slips = require('../lib/slips')
 const slipAI = require('../lib/slipAI')
@@ -74,6 +75,8 @@ function settings() {
     // ค่าส่งตามระยะทาง (ค่าเริ่มต้น — ของแต่ละสาขาดูที่ /delivery-rules?branchId=)
     // ขั้นต่ำการจัดส่ง: ต้องสั่งรวมอย่างน้อยกี่ตัว (.env DELIVERY_MIN_ITEMS, ค่าเริ่มต้น 3)
     deliveryMinItems: num(envText('DELIVERY_MIN_ITEMS') || 3),
+    // กฎสั่งล่วงหน้า: เกิน N ตัว / จัดส่งตั้งแต่ M ตัว ต้องสั่งล่วงหน้า (ตั้งที่ backend/.env, ตรวจซ้ำที่เซิร์ฟเวอร์)
+    ...orderRules.rules(),
     deliveryFeeTable: feeTable(freeKmFor(null)),
     deliveryMaxKm: maxKm(),
     deliveryFreeKm: freeKmFor(null),
@@ -574,6 +577,9 @@ router.post('/orders', writeLimiter, async (req, res) => {
       const lines = await buildLines(tx, req.body.items)
       assertDeliveryMinimum(deliveryMethod, lines)
 
+      // ออเดอร์ใหญ่/ส่งปริมาณมาก ต้องสั่งล่วงหน้า (สั่งซื้อเลยไม่มีวันรับ -> ต้องไปใช้จองล่วงหน้า)
+      await orderRules.assertAdvanceNotice(tx, { lines, deliveryMethod, pickupAt })
+
       // สั่งซื้อเลยต้องมีของพร้อม: สต็อกหมด/ไม่พอ = สั่งไม่ได้ (ตรวจที่เซิร์ฟเวอร์ ไม่เชื่อหน้าเว็บอย่างเดียว)
       await assertStockEnough(tx, branch.id, lines)
 
@@ -731,6 +737,9 @@ router.post('/reservations', writeLimiter, async (req, res) => {
 
       const lines = await buildLines(tx, req.body.items)
       assertDeliveryMinimum(deliveryMethod, lines)
+
+      // ออเดอร์ใหญ่/ส่งปริมาณมาก ต้องเลือกวันรับ/ส่งล่วงหน้าอย่างน้อยตามที่ร้านกำหนด
+      await orderRules.assertAdvanceNotice(tx, { lines, deliveryMethod, pickupAt: pickup })
 
       // ค่าส่งตามระยะทาง (ส่งฟรีเฉพาะระยะที่กำหนด) — คำนวณไว้แล้วก่อนเปิด transaction
       const deliveryFee = quote ? quote.fee : 0

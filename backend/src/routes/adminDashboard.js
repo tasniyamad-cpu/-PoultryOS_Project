@@ -210,6 +210,13 @@ router.get(
       const orderCount =
         orders.length
 
+      const channels = { store: 0, lineman: 0, grab: 0 };
+  for (const o of orders) {
+    const k = ['lineman', 'grab'].includes(o.orderChannel) ? o.orderChannel : 'store';
+    channels[k] += Number(o.totalAmount);
+  }
+
+
       const discount =
         orders.reduce(
           (sum, order) =>
@@ -485,6 +492,8 @@ router.get(
         },
 
         branchId,
+
+        channels,
 
         summary: {
           sales,

@@ -6,6 +6,7 @@ const { livePromotions, minQtyOf } = require('../lib/shopPromotions');
 const slips = require('../lib/slips');
 const slipAI = require('../lib/slipAI');
 const slipStore = require('../lib/slipStore');
+const { readPrices } = require('./delivery');
 const { logMenu } = require('../lib/movements');
 
 // ออเดอร์/ประวัติ สำหรับฝ่ายขาย (และ Admin) เท่านั้น
@@ -114,6 +115,7 @@ router.get('/history', salesOnly, async (req, res) => {
 // =====================================================
 
 router.post('/', salesOnly, async (req, res) => {
+  const delivery = ['lineman', 'grab'].includes(req.body.channel) ? req.body.channel : null;
 
   const {
     branchId,
@@ -122,6 +124,7 @@ router.post('/', salesOnly, async (req, res) => {
     payments,
     localId,
     clientCreatedAt,
+    channel,
   } = req.body;
 
   // -----------------------------------------------------
@@ -196,6 +199,7 @@ router.post('/', salesOnly, async (req, res) => {
     const result =
       await prisma.$transaction(async (tx) => {
 
+        const deliveryPrices = delivery ? await readPrices(tx) : {};
         let subtotal = 0;
 
         const lineItems = [];
@@ -300,10 +304,8 @@ router.post('/', salesOnly, async (req, res) => {
           // ราคา
           // -----------------------------------------------
 
-          const unitPrice =
-            itemSize === 'half' && hasHalfOption
-              ? Number(menu.price) / 2
-              : Number(menu.price);
+          const fullPrice = Number((delivery && deliveryPrices[menu.id]) || menu.price);
+          const unitPrice = itemSize === 'half' && hasHalfOption ? fullPrice / 2 : fullPrice;
 
 
           const lineTotal =
@@ -484,7 +486,8 @@ router.post('/', salesOnly, async (req, res) => {
 
               branchId: Number(branchId),
 
-              staffId:
+              ...(delivery ? { orderChannel: delivery } : {}),
+            staffId:
                 req.staff.id,
 
               receiptNo,
@@ -609,8 +612,12 @@ router.post('/', salesOnly, async (req, res) => {
         // 6. บันทึกการชำระเงิน
         // =================================================
 
-        const paymentRows =
-          payments &&
+        if (delivery && discount > 0) throw new Error('ออเดอร์เดลิเวอรี่ใช้โปรโมชั่นหน้าร้านไม่ได้');
+
+        // เงินเดลิเวอรี่เข้าผ่านแอป ไม่นับเป็นเงินสดในลิ้นชัก
+        const paymentRows = delivery
+          ? [{ method: delivery, amount: total }]
+          : payments &&
           payments.length
             ? payments
             : [

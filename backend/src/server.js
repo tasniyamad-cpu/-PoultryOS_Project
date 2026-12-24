@@ -79,6 +79,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/menus', menuRoutes);
 app.use('/api/branches', branchRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/delivery', require('./routes/delivery'));
 app.use('/api/promotions', promotionRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/stock', stockRoutes);

@@ -1,3 +1,4 @@
+import { ChannelSales } from '../components/Delivery'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Layout, { getStaff } from '../components/Layout'
@@ -355,6 +356,8 @@ export default function HomePage() {
       </MaybeLink>
 
       {/* จำนวนออเดอร์ */}
+      <ChannelSales channels={sum?.channels} />
+
       <MaybeLink
         enabled={canSell}
         to="/history"

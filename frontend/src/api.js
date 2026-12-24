@@ -762,6 +762,11 @@ export const api = {
   // ORDERS
   // ===================================================
 
+  getDeliveryPrices: () =>
+    apiFetch('/delivery/prices'),
+  saveDeliveryPrices: (prices) =>
+    apiFetch('/delivery/prices', { method: 'PUT', body: JSON.stringify(prices) }),
+
   createOrder: (
     payload
   ) =>

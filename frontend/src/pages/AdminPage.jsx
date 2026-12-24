@@ -1,3 +1,4 @@
+import { ChannelSales, DeliveryPriceEditor } from '../components/Delivery'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
@@ -966,7 +967,7 @@ export default function AdminPage() {
                 }
                 style={{
                   padding:
-                    '9px 10px',
+                    '0 10px', height: 42, margin: 0, boxSizing: 'border-box',
                   border:
                     '1px solid #ddd',
                   borderRadius: 8,
@@ -998,7 +999,7 @@ export default function AdminPage() {
                 }
                 style={{
                   padding:
-                    '9px 10px',
+                    '0 10px', height: 42, margin: 0, boxSizing: 'border-box',
                   border:
                     '1px solid #ddd',
                   borderRadius: 8,
@@ -1013,7 +1014,7 @@ export default function AdminPage() {
               }
               style={{
                 padding:
-                  '10px 18px',
+                  '0 18px', height: 42, margin: 0, width: 'auto', alignSelf: 'flex-end',
                 border: 'none',
                 borderRadius: 8,
                 background:
@@ -1317,6 +1318,9 @@ export default function AdminPage() {
                 </b>
               </div>
             )}
+
+            <ChannelSales channels={data?.channels} />
+            <DeliveryPriceEditor />
 
             {/* =================================================
                 DAILY SALES

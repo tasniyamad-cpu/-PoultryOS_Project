@@ -1,3 +1,4 @@
+import { DeliveryButton, DeliveryBill } from '../components/Delivery'
 import { cacheGet, cacheSet } from '../offline'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -266,6 +267,17 @@ function StickyRiceCard({ branchId, onSaved }) {
 }
 
 export default function SellCategoryPage() {
+  const [dItems, setDItems] = useState([])
+  const addDelivery = (product, size) => {
+    const units = i => i.qty * (!i.product.hasHalfOption || i.size === 'half' ? 1 : 2)
+    const used = dItems.filter(i => i.product.id === product.id).reduce((s, i) => s + units(i), 0)
+    if (used + units({ product, size, qty: 1 }) > Number(product.stockQty)) return alert(`สินค้า ${product.name} มีไม่เพียงพอ`)
+    const found = dItems.find(i => i.product.id === product.id && i.size === size)
+    setDItems(found
+      ? dItems.map(i => (i === found ? { ...i, qty: i.qty + 1 } : i))
+      : [...dItems, { product, size, qty: 1 }])
+  }
+
 
   // =====================================================
   // สาขาที่กำลังใช้งาน (เปลี่ยนได้จากกล่องเลือกสาขาที่หัวหน้า)
@@ -1161,6 +1173,8 @@ export default function SellCategoryPage() {
 
                   </div>
 
+                  <DeliveryButton product={product} onAdd={addDelivery} />
+
                   {/* เลือกเต็ม / ครึ่ง */}
                   {selectedProduct?.id ===
                     product.id && (
@@ -1271,6 +1285,8 @@ export default function SellCategoryPage() {
 
         </div>
       )}
+
+      <DeliveryBill items={dItems} setItems={setDItems} branchId={getSelectedBranchId() || getStaff()?.branchId} />
 
       {/* ตะกร้า */}
       {cart.length >
