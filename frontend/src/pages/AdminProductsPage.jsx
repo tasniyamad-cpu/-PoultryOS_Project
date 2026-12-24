@@ -2066,7 +2066,7 @@ export default function AdminProductsPage() {
       )}
 
 
-      <div style={{ maxWidth: 900, margin: '0 auto', padding: '0 16px 110px' }}>
+      <div style={{ maxWidth: 1000, margin: '12px auto 0' }}>
         <DeliveryPriceEditor />
       </div>
 

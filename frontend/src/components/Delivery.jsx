@@ -62,7 +62,7 @@ export function DeliveryPriceEditor() {
           </label>
         )
       }))}
-      <button type="button" className="btn-primary" onClick={save}>บันทึกราคา</button>
+      <button type="button" className="btn-primary" style={{ marginTop: 16, marginBottom: 0 }} onClick={save}>บันทึกราคา</button>
     </div>
   )
 }
