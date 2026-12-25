@@ -14,7 +14,7 @@ function drawReceipt(html) {
   let y = 8
 
   const setFont = (size, bold) => {
-    g.font = `${bold ? 'bold ' : ''}${size}px Tahoma, 'Noto Sans Thai', sans-serif`
+    g.font = `bold ${bold ? size + 2 : size}px Tahoma, 'Noto Sans Thai', sans-serif`
   }
   const wrap = (text, max) => {
     const lines = ['']
@@ -28,12 +28,12 @@ function drawReceipt(html) {
   const root = new DOMParser().parseFromString(html, 'text/html').body
   for (const el of root.children) {
     const cls = el.classList
-    const size = el.tagName === 'H2' ? 34 : cls.contains('sm') ? 20 : 24
+    const size = el.tagName === 'H2' ? 34 : cls.contains('sm') ? 22 : 26
     setFont(size, el.tagName === 'H2' || cls.contains('b'))
     const step = Math.round(size * 1.45)
 
     if (cls.contains('line')) {
-      for (let x = 0; x < W; x += 12) g.fillRect(x, y + 6, 7, 2)
+      for (let x = 0; x < W; x += 12) g.fillRect(x, y + 6, 7, 3)
       y += 16
       continue
     }
@@ -73,7 +73,7 @@ function toEscPos({ data, height }) {
       for (let b = 0; b < rowBytes; b++) {
         let byte = 0
         for (let bit = 0; bit < 8; bit++) {
-          if (data[(y * W + b * 8 + bit) * 4] < 160) byte |= 0x80 >> bit
+          if (data[(y * W + b * 8 + bit) * 4] < 200) byte |= 0x80 >> bit
         }
         out.push(byte)
       }
@@ -95,7 +95,12 @@ export async function printBluetooth(html) {
     await port.open({ baudRate: 9600 })
     const writer = port.writable.getWriter()
     try {
-      await writer.write(toEscPos(drawReceipt(html)))
+      const data = toEscPos(drawReceipt(html))
+      for (let i = 0; i < data.length; i += 512) {
+        await writer.write(data.slice(i, i + 512))
+        await new Promise(done => setTimeout(done, 30))
+      }
+      await writer.close()
     } finally {
       writer.releaseLock()
       await port.close()
