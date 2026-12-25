@@ -1,5 +1,5 @@
 // =====================================================
-// พิมพ์ใบเสร็จ / สรุปกะ ผ่านหน้าต่างใหม่ (กระดาษความร้อน 80 มม.)
+// พิมพ์ใบเสร็จ / สรุปกะ ผ่านหน้าต่างใหม่ (กระดาษความร้อน 58 มม.)
 // ใช้ได้กับเครื่องพิมพ์ที่ติดตั้งในเครื่อง (เลือกเครื่องพิมพ์ในหน้าต่างพิมพ์ของเบราว์เซอร์)
 // =====================================================
 
@@ -27,15 +27,15 @@ export function printHtml(title, bodyHtml) {
 <meta charset="utf-8" />
 <title>${esc(title)}</title>
 <style>
-  @page { size: 80mm auto; margin: 4mm; }
+  @page { size: 58mm auto; margin: 0; }
   * { box-sizing: border-box; }
-  body { width: 72mm; margin: 0 auto; font-family: Tahoma, 'Noto Sans Thai', sans-serif; font-size: 13px; color: #000; }
-  h2 { margin: 0; text-align: center; font-size: 18px; }
+  body { width: 48mm; margin: 0 auto; font-family: Tahoma, 'Noto Sans Thai', sans-serif; font-size: 12px; color: #000; }
+  h2 { margin: 0; text-align: center; font-size: 15px; }
   .c { text-align: center; }
   .row { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; }
   .line { border-top: 1px dashed #000; margin: 6px 0; }
   .b { font-weight: bold; }
-  .sm { font-size: 11px; color: #333; }
+  .sm { font-size: 10px; color: #333; }
 </style>
 </head>
 <body>

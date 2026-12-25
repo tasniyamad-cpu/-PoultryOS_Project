@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { esc, printHtml } from '../printUtil'
+import { printBluetooth } from '../btPrint'
 import {
   baht,
   linePrice,
@@ -157,18 +158,17 @@ export default function ReceiptPage() {
   // =====================================================
   // พิมพ์ใบเสร็จ
   // =====================================================
-  const printReceipt = () => {
+  const receiptHtml = () => {
     const rows = cart
       .map(item => {
         const size =
-          item.size === 'half' ? 'ครึ่งตัว' : 'เต็มตัว'
+          item.size === 'half' ? 'ครึ่งตัว' : item.hasHalfOption === false ? '' : 'เต็มตัว'
 
         return `<div class="row"><span>${esc(item.name)} <span class="sm">${size} x${Number(item.qty || 0)}</span></span><span>${baht(linePrice(item))}</span></div>`
       })
       .join('')
 
-    printHtml(
-      'ใบเสร็จ',
+    return (
       `<h2>PoultryOS</h2>
        <div class="c">ใบเสร็จรับเงิน</div>
        ${state.pending ? '<div class="c sm">(ใบเสร็จชั่วคราว - รอซิงค์ระบบ)</div>' : ''}
@@ -184,6 +184,8 @@ export default function ReceiptPage() {
        <div class="c">ขอบคุณที่อุดหนุน</div>`
     )
   }
+
+  const printReceipt = () => printHtml('ใบเสร็จ', receiptHtml())
 
   return (
     <Layout
@@ -444,6 +446,14 @@ export default function ReceiptPage() {
         <span>
           พิมพ์ใบเสร็จ
         </span>
+      </button>
+
+      <button
+        className="btn-outline"
+        style={{ width: '100%', marginTop: 10 }}
+        onClick={() => printBluetooth(receiptHtml())}
+      >
+        พิมพ์ผ่านบลูทูธ
       </button>
 
       {/* =================================================
